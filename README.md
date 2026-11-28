@@ -2,8 +2,25 @@
 
 Everything the platform's cloud engine may do in Google Cloud, as a list
 ([ADR-0018](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/adr/0018-engine-permissions-are-a-list-in-platform-roles.md)).
-What the list leaves out is the point: the engine cannot delete a database or
-a registry, whatever happens in the cluster.
+What the list leaves out is the point. Since Apply B (2026-10-29) the
+engine's identity, `config-connector@`, holds only these four roles and
+`roles/compute.viewer` (`terraform/grants.tf`), and none of them lets it
+delete a database or a registry. That is a lock on one identity, with limits:
+
+- It does not bind a person with Owner, who can still delete.
+- It does not bind the old Crossplane identity, `crossplane-provider-gcp`.
+  platform-bootstrap's layer 0 still declares that account with Google's
+  built-in admin roles, which include the deletes
+  ([platform-bootstrap#27](https://github.com/platform-factory/platform-bootstrap/issues/27)
+  tracks its removal).
+- It does not hold against an engine under hostile control: the engine may
+  set the IAM policy of any service account in the project, so it could let
+  itself act as that old identity. That is read from the role list, not
+  tried ("What IAM still does not stop", below).
+
+[Issue #3](https://github.com/platform-factory/platform-roles/issues/3)
+records why the earlier wording here, "whatever happens in the cluster", said
+too much.
 
 ## Why this repo exists
 
@@ -24,7 +41,9 @@ whether or not anything in the cluster is working.
 needed, the cluster it runs on is torn down between sessions, and "if a
 principal can edit custom roles in a project, they can add any permission to
 any custom role in that project" (Google, IAM roles overview). So security
-approves every change here, and a person applies it with Terraform.
+is the declared approver of every change here, and a person applies it with
+Terraform. The approval is declared, not enforced
+([Who approves changes here](#who-approves-changes-here)).
 
 ## The mental model
 
@@ -74,7 +93,8 @@ contain an engine under hostile control:
 
 ## How it is applied
 
-By a person, from a checkout of `main`, after security has approved the PR:
+By a person, from a checkout of `main`, after the PR has merged. Security's
+approval is declared, not enforced (below).
 
 ```sh
 cd terraform
@@ -103,6 +123,13 @@ terraform apply
   cluster down, after the first session's audit log has been read for the
   permissions the engine actually used. The return build onto the narrow roles
   is claim C-31's test. Reverting it is one apply of that file.
+
+Both have run. Apply A ran on 2026-10-16. Apply B was merged as #4 and
+applied from `main` on 2026-10-29 at 05:29Z with the cluster down, which is
+why `terraform/grants-broad.tf` is no longer in the tree (commit `de29df7`
+records the time). C-31 was graded HELD on 2026-10-31
+([M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md),
+[glossary](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/GLOSSARY.md)).
 
 ## Before each session: four reads
 
@@ -453,21 +480,28 @@ it is a net for slips and not a proof.
 
 It first proves it can refuse, on the fixtures in
 `tests/must-fail/`, then checks the real files, then runs `terraform fmt` and
-`validate`. Advisory for now, like every check in the org (ADR-0018 §7).
+`validate`. It is advisory: this repo's ruleset for `main` requires a pull
+request but no passing check (read on 2026-11-28 with
+`gh api repos/platform-factory/platform-roles/rules/branches/main`). On
+`main`, two repos in the org do require one: `edge-config` (`route files`)
+and `svc-hello` (`go-test`).
 
 ## Who approves changes here
 
 Security, for the grants as well as the definitions:
 [`.github/CODEOWNERS`](.github/CODEOWNERS) names `@platform-factory/security`.
-That is declared, not enforced: no repo in this org requires a code owner's
-approval yet, because one person is the only member of both teams and GitHub
-does not let an author approve their own pull request (ADR-0018 §7). Security
-approves the merge; the platform operator runs the apply, from a checkout
-nothing forces to equal `main`.
+That is declared, not enforced: this repo's ruleset requires no approval and
+no code owner's review (read on 2026-11-28), because one person is the only
+member of both teams and GitHub does not let an author approve their own pull
+request (ADR-0018 §7). The platform operator runs the apply, from a checkout
+nothing forces to equal `main`. M3 tested a required reviewer on
+`edge-config`'s `external/` folder (C-09), not on this repo.
 
 ## Part of the Platform Factory
 
-One of the eight repos of the **Platform Factory** reference implementation.
+One of the 14 repos in the `platform-factory` GitHub organisation, which
+together hold the **Platform Factory** design seed and its reference
+implementation.
 The design seed — pattern docs, ADRs, the claims register — lives at
 https://github.com/platform-factory/platform-factory-concept.
 

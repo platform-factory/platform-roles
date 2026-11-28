@@ -8,8 +8,8 @@
 # that the one conditioned grant's condition is byte-identical to
 # platform-bootstrap layer 0's.
 #
-# Advisory for now: no ruleset in this org requires a passing check yet
-# (ADR-0018 §7).
+# Advisory: this repo's ruleset for main requires no passing check (read
+# 2026-11-28). On main, edge-config and svc-hello in this org do require one.
 name: check
 
 on:
