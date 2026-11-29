@@ -27,7 +27,8 @@ too much.
 
 The platform's cloud engine is Config Connector, running as one Google service
 account, `config-connector@<project>.iam.gserviceaccount.com`. Given Google's
-built-in roles, that account would hold about 270 permissions, including
+built-in roles, that account would hold about 270 permissions (counted in
+September 2026; 283 on 2026-11-29), including
 deleting any database and any registry in the project, the one thing ADR-0015
 says automation must never do.
 
@@ -65,7 +66,7 @@ touched by `cycle.sh`.
 
 | Role (file in `roles/`) | Replaces | Holds | Leaves out, on purpose |
 |---|---|---|---|
-| `platformEngineSql` | `roles/cloudsql.admin`, 173 permissions | instances create, get, update; databases create, get, update; users create, list | every delete; `users.update` (a password reset is a person's `gcloud` command); export, import, clone, restore |
+| `platformEngineSql` | `roles/cloudsql.admin`, 173 permissions in September 2026 (186 on 2026-11-29) | instances create, get, update; databases create, get, update; users create, list | every delete; `users.update` (a password reset is a person's `gcloud` command); export, import, clone, restore |
 | `platformEngineRegistry` | `roles/artifactregistry.admin`, about 70 | repositories create, get, update, getIamPolicy, setIamPolicy | repository delete; everything about the images inside |
 | `platformEngineServiceAccounts` | `roles/iam.serviceAccountAdmin`, 19 | serviceAccounts create, get, update, delete, getIamPolicy, setIamPolicy | disable, enable, undelete, list, keys, acting as another account. Delete stays: a tenant's account goes when the tenant goes |
 | `platformEngineProjectIam` | `roles/resourcemanager.projectIamAdmin`, 9 | projects getIamPolicy, setIamPolicy | everything else. Granted only under an IAM Condition that lets it grant exactly `roles/cloudsql.client` and `roles/cloudsql.instanceUser` |

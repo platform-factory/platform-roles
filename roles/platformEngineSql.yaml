@@ -1,5 +1,6 @@
 # The Config Connector engine's Cloud SQL permissions (ADR-0018 §2).
-# Replaces roles/cloudsql.admin (173 permissions) with the 8 its calls need.
+# Replaces roles/cloudsql.admin (173 permissions in September 2026, 186 on
+# 2026-11-29) with the 8 its calls need.
 # Left out on purpose: every delete (instance, database, user) — the third
 # deletion lock — plus users.update (a password reset is a person's gcloud
 # command) and export, import, clone and restore.
