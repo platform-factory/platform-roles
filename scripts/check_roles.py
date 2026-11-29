@@ -46,9 +46,14 @@ What it refuses
                          layer 0's
 
 Its limit: it reads Terraform with regular expressions, not a parser. It is a
-net for slips in the files a reviewer reads, and it fails closed (a value it
-cannot read is refused). How roles.tf builds `local.roles` from roles/ is
-still the reviewer's to read.
+net for slips in the files a reviewer reads, not a proof, and some of what it
+cannot read passes. It drops only whole-line # and // comments, so it reads
+text inside a /* */ comment as live. It does not see a block whose labels are
+not quoted, a provisioner or lifecycle block inside an allowed resource, or a
+data block. It does not read locals, so an *_override.tf file that redefines
+local.engine passes. The role-file rules are a denylist: a permission they do
+not name passes. How roles.tf builds `local.roles` from roles/ is still the
+reviewer's to read.
 
 How to run it
 -------------
