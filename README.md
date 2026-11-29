@@ -470,8 +470,8 @@ that differs from layer 0's.
 For the grants it is an allowlist, not a list of known mistakes. The Terraform
 here may hold only the custom roles, read from `roles/`, and project-level
 grants to the engine of either one of those roles or a built-in role on a
-short list per file (`BUILT_IN_ROLES` in the script). Anything else is
-refused: another kind of resource (a `_binding`, a grant on the organisation
+short list per file (`BUILT_IN_ROLES` in the script). Anything else it can
+read is refused: another kind of resource (a `_binding`, a grant on the organisation
 or on another service account), a module, a custom role written in a `.tf`
 file, a role named through a variable, a grant to anyone else. So a new way
 to grant something has to be added to the check, in review, before it can be
