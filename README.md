@@ -455,8 +455,9 @@ going rate.
 - A role's title and description are limited in **bytes**, not characters, and
   fail only at apply. The check counts bytes.
 - The condition's text is part of the grant's identity: editing it is a destroy
-  and a create. It is copied byte for byte from platform-bootstrap's layer 0,
-  and the check compares the two.
+  and a create. It was originally applied in platform-bootstrap's layer 0
+  and is copied here byte for byte. The applied text is pinned in the check,
+  which compares the grant with it.
 
 ## This repo's check
 
@@ -465,7 +466,7 @@ credential. It refuses a role file that adds a durable delete, anything under
 `iam.roles.`, a service-account key or an act-as verb, or that puts
 `resourcemanager.projects.setIamPolicy` anywhere but the project-IAM file; and
 a grant of a policy-setting role without the condition, or with a condition
-that differs from layer 0's.
+that differs from the applied text pinned in the script.
 
 For the grants it is an allowlist, not a list of known mistakes. The Terraform
 here may hold only the custom roles, read from `roles/`, and project-level

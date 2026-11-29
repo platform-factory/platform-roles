@@ -5,8 +5,8 @@
 # What scripts/check_roles.py refuses, and why, is at its top. It first proves
 # it can refuse (every fixture in tests/must-fail must be refused by the rule
 # it names, ADR-0019 §4), then checks the real role files and grants, including
-# that the one conditioned grant's condition is byte-identical to
-# platform-bootstrap layer 0's.
+# that the one conditioned grant's condition is byte-identical to the applied
+# text pinned in the script.
 #
 # Advisory: this repo's ruleset for main requires no passing check (read
 # 2026-11-28). On main, edge-config and svc-hello in this org do require one.
@@ -27,18 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The condition the grants must copy, from the repo that owns it. Public,
-      # so no token.
-      - name: Fetch platform-bootstrap layer 0's IAM file
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/layer0-iam.tf" \
-            https://raw.githubusercontent.com/platform-factory/platform-bootstrap/main/layers/0-foundation/iam.tf
-
       - name: The check refuses every known-bad fixture
-        run: python3 scripts/check_roles.py --self-test --bootstrap-iam "$RUNNER_TEMP/layer0-iam.tf"
+        run: python3 scripts/check_roles.py --self-test
 
       - name: Check the role files and grants
-        run: python3 scripts/check_roles.py --bootstrap-iam "$RUNNER_TEMP/layer0-iam.tf"
+        run: python3 scripts/check_roles.py
 
       - uses: hashicorp/setup-terraform@v3
         with:
