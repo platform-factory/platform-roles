@@ -23,10 +23,11 @@ resource "google_project_iam_member" "engine_service_accounts" {
   member  = local.engine
 }
 
-# The one conditioned grant (ADR-0018 §3). The condition is copied BYTE FOR
-# BYTE from platform-bootstrap's layer 0 (iam.tf,
-# crossplane_provider_project_iam_admin), so ADR-0013 §6's decision stands and
-# only the role carrying it changes. The repo's check compares the two.
+# The one conditioned grant (ADR-0018 §3). Its condition is the text
+# ADR-0013 §6 decided, originally applied in platform-bootstrap's layer 0 and
+# copied here byte for byte, so that decision stands and only the role
+# carrying it changes. The applied text is pinned in scripts/check_roles.py;
+# the repo's check compares this block with the pin.
 #
 # Three rules that keep it meaningful:
 #   - This role stands alone here. Merged with another role, a repository grant

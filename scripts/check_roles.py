@@ -42,8 +42,8 @@ What it refuses
     [unconditioned]      a grant of a role that can set the project's policy
                          without the condition: one such grant voids it
                          (ADR-0018 §3)
-    [condition-text]     a condition not byte-identical to platform-bootstrap
-                         layer 0's
+    [condition-text]     a condition not byte-identical to the applied text
+                         pinned in this script (APPLIED_CONDITION)
 
 Its limit: it reads Terraform with regular expressions, not a parser. It is a
 net for slips in the files a reviewer reads, not a proof, and some of what it
@@ -57,8 +57,8 @@ reviewer's to read.
 
 How to run it
 -------------
-  python3 scripts/check_roles.py --bootstrap-iam ../platform-bootstrap/layers/0-foundation/iam.tf
-  python3 scripts/check_roles.py --self-test --bootstrap-iam <same>
+  python3 scripts/check_roles.py
+  python3 scripts/check_roles.py --self-test
 """
 
 import argparse
@@ -170,12 +170,16 @@ def condition_fields(body):
     return fields
 
 
-def layer0_condition(bootstrap_iam):
-    text = bootstrap_iam.read_text()
-    for name, body in blocks(text, "google_project_iam_member"):
-        if name == "crossplane_provider_project_iam_admin":
-            return condition_fields(body)
-    raise SystemExit(f"no crossplane_provider_project_iam_admin block in {bootstrap_iam}")
+# The condition every conditioned grant must carry, as the three raw strings
+# in terraform/grants.tf. It is the text ADR-0013 §6 decided, originally
+# applied in platform-bootstrap's layer 0 and copied here byte for byte
+# (ADR-0018 §3). It is frozen once applied: changing it, here and in
+# grants.tf, is a destroy and a create of the binding.
+APPLIED_CONDITION = {
+    "title": "only-cloudsql-connect-roles",
+    "description": "Limits this identity to granting or revoking exactly roles/cloudsql.client and roles/cloudsql.instanceUser on the project allow policy.",
+    "expression": "api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly(['roles/cloudsql.client','roles/cloudsql.instanceUser'])",
+}
 
 
 def without_comments(text):
@@ -232,7 +236,7 @@ def check_grants(terraform_dir, roles_dir, expected_condition):
             if sets_policy and condition is None:
                 problems.append(("unconditioned", f"{where}: grants a role that can set the project's policy with no condition; one such grant voids the condition (ADR-0018 §3)"))
             if condition is not None and condition != expected_condition:
-                problems.append(("condition-text", f"{where}: the condition differs from platform-bootstrap layer 0's; it must be byte-identical (ADR-0018 §3)"))
+                problems.append(("condition-text", f"{where}: the condition differs from the applied text pinned in this script (APPLIED_CONDITION); it must be byte-identical (ADR-0018 §3)"))
     return problems
 
 
@@ -267,11 +271,9 @@ def self_test(expected_condition):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--bootstrap-iam", type=pathlib.Path, required=True,
-                        help="platform-bootstrap's layers/0-foundation/iam.tf, whose condition the grants must copy")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
-    expected = layer0_condition(args.bootstrap_iam)
+    expected = APPLIED_CONDITION
 
     if args.self_test:
         sys.exit(0 if self_test(expected) else 1)
