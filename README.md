@@ -8,15 +8,16 @@ engine's identity, `config-connector@`, holds only these four roles and
 delete a database or a registry. That is a lock on one identity, with limits:
 
 - It does not bind a person with Owner, who can still delete.
-- It does not bind the old Crossplane identity, `crossplane-provider-gcp`.
-  platform-bootstrap's layer 0 still declares that account with Google's
-  built-in admin roles, which include the deletes
-  ([platform-bootstrap#27](https://github.com/platform-factory/platform-bootstrap/issues/27)
-  tracks its removal).
 - It does not hold against an engine under hostile control: the engine may
   set the IAM policy of any service account in the project, so it could let
-  itself act as that old identity. That is read from the role list, not
+  itself act as any of them. That is read from the role list, not
   tried ("What IAM still does not stop", below).
+
+The old Crossplane identity, `crossplane-provider-gcp`, which this lock never
+bound, was deleted from the project on 2026-11-29
+([platform-bootstrap#27](https://github.com/platform-factory/platform-bootstrap/issues/27);
+the post-close addendum of 2026-11-29 on the old engine's identity in the
+[M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)).
 
 [Issue #3](https://github.com/platform-factory/platform-roles/issues/3)
 records why the earlier wording here, "whatever happens in the cluster", said
