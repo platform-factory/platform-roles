@@ -1,27 +1,14 @@
 # platform-roles
 
-Everything the platform's cloud engine may do in Google Cloud, as a list
-([ADR-0018](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/adr/0018-engine-permissions-are-a-list-in-platform-roles.md)).
-What the list leaves out is the point. Since Apply B (2026-10-29) the
-engine's identity, `config-connector@`, holds only these four roles and
-`roles/compute.viewer` (`terraform/grants.tf`), and none of them lets it
-delete a database or a registry. That is a lock on one identity, with limits:
+> **Earlier single-cluster permissions.** These grants belong to the Config Connector identity in the original project. The [management controller](https://github.com/platform-factory/platform-management#authority-and-private-settings) provisions projects and clusters with separately administered permissions. Review those grants independently.
 
-- It does not bind a person with Owner, who can still delete.
-- It does not hold against an engine under hostile control: the engine may
-  set the IAM policy of any service account in the project, so it could let
-  itself act as any of them. That is read from the role list, not
-  tried ("What IAM still does not stop", below).
+This repository defines [four custom roles](roles/) for Config Connector and [grants them](terraform/grants.tf) alongside `roles/compute.viewer`. The custom roles omit permission to delete Cloud SQL instances and Artifact Registry repositories.
 
-The old Crossplane identity, `crossplane-provider-gcp`, which this lock never
-bound, was deleted from the project on 2026-11-29
-([platform-bootstrap#27](https://github.com/platform-factory/platform-bootstrap/issues/27);
-the post-close addendum of 2026-11-29 on the old engine's identity in the
-[M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md)).
+The security team is the designated reviewer. GitHub requires a pull request but doesn’t require security approval. A platform operator applies the Terraform changes.
 
-[Issue #3](https://github.com/platform-factory/platform-roles/issues/3)
-records why the earlier wording here, "whatever happens in the cluster", said
-too much.
+A project owner can still delete resources. The service account also has permission to change service account policies. The [limitations below](#what-iam-still-does-not-stop) explain why the role list alone doesn’t establish an absolute limit on access.
+
+The project [removed the old Crossplane account](https://github.com/platform-factory/platform-bootstrap/issues/27) on 29 November 2026. [Issue 3](https://github.com/platform-factory/platform-roles/issues/3) explains why the original wording overstated the protection.
 
 ## Why this repo exists
 
@@ -32,35 +19,11 @@ September 2026; 283 on 2026-11-29), including
 deleting any database and any registry in the project, the one thing ADR-0015
 says automation must never do.
 
-**A custom role is only a named list of permissions that you own.** What is on
-the list, the account may do; what is not, Google refuses. So this repo holds
-four such lists, with 21 permissions between them, each one traced to the
-engine call that needs it. The deletes are left off on purpose, and that
-omission is the third lock on a durable resource: Google refuses the call
-whether or not anything in the cluster is working.
-
-**The engine never applies this repo.** It does not exist when its roles are
-needed, the cluster it runs on is torn down between sessions, and "if a
-principal can edit custom roles in a project, they can add any permission to
-any custom role in that project" (Google, IAM roles overview). So security
-is the declared approver of every change here, and a person applies it with
-Terraform. The approval is declared, not enforced
-([Who approves changes here](#who-approves-changes-here)).
+The four custom roles list 21 permissions. The table below ties them to the operations Config Connector needs. For the review process, see [who approves changes here](#who-approves-changes-here).
 
 ## The mental model
 
-> platform-bootstrap's layer 0 says **"this identity exists"**.
-> This repo says **"this is everything it may do"**.
-
-Layer 0 creates the account and its one Workload Identity binding, and exports
-its email. This repo reads that output and turns each file in `roles/` into a
-project-level custom role, then grants it. *Every* grant the engine holds,
-custom or built-in, is in this repo, so one place shows security all of it.
-
-It is best thought of as one more Terraform layer that lives in its own repo
-only because a different group approves it (ADR-0001): its own state prefix in
-platform-bootstrap's state bucket, applied by hand after `0-foundation`, never
-touched by `cycle.sh`.
+The `0-foundation` layer in [platform-bootstrap](https://github.com/platform-factory/platform-bootstrap) creates the account and exports its email. A platform operator then applies this repository’s Terraform configuration separately. The cluster rebuild script leaves these grants in place.
 
 ## The four roles
 
@@ -130,8 +93,8 @@ Both have run. Apply A ran on 2026-10-16. Apply B was merged as #4 and
 applied from `main` on 2026-10-29 at 05:29Z with the cluster down, which is
 why `terraform/grants-broad.tf` is no longer in the tree (commit `de29df7`
 records the time). C-31 was graded HELD on 2026-10-31
-([M2b build log](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/build-log/m2b-engine-swap.md),
-[glossary](https://github.com/platform-factory/platform-factory-concept/blob/main/docs/GLOSSARY.md)).
+([M2b build log](https://github.com/platform-factory/platform-factory/blob/main/docs/build-log/m2b-engine-swap.md),
+[glossary](https://github.com/platform-factory/platform-factory/blob/main/docs/GLOSSARY.md)).
 
 ## Before each session: four reads
 
@@ -405,7 +368,7 @@ Same family, for the runbook:
 ### Sources read
 
 This organisation's repos:
-- `platform-factory-concept`: `docs/adr/0018-engine-permissions-are-a-list-in-platform-roles.md`
+- `platform-factory`: `docs/adr/0018-engine-permissions-are-a-list-in-platform-roles.md`
 - `platform-config`: `charts/system/templates/{identity,access,registry,namespace,argocd,configmap,guard,_helpers}.yaml|tpl`
 - `platform-config`: `charts/claims/templates/{databases.yaml,_helpers.tpl}`, `charts/claims/values.schema.json`
 - `platform-config`: `config-connector/configconnector.yaml`, `environments/reference.yaml`
@@ -491,24 +454,8 @@ and `svc-hello` (`go-test`).
 
 ## Who approves changes here
 
-Security, for the grants as well as the definitions:
-[`.github/CODEOWNERS`](.github/CODEOWNERS) names `@platform-factory/security`.
-That is declared, not enforced: this repo's ruleset requires no approval and
-no code owner's review (read on 2026-11-28), because one person is the only
-member of both teams and GitHub does not let an author approve their own pull
-request (ADR-0018 §7). The platform operator runs the apply, from a checkout
-nothing forces to equal `main`. M3 tested a required reviewer on
-`edge-config`'s `external/` folder (C-09), not on this repo.
+[CODEOWNERS](.github/CODEOWNERS) names the security team for roles and grants. The branch rule requires a pull request, but the review is optional. The operator’s local checkout can also differ from `main`.
 
-## Part of the Platform Factory
+## About Platform Factory
 
-One of the 14 repos in the `platform-factory` GitHub organisation, which
-together hold the **Platform Factory** design seed and its reference
-implementation.
-The design seed — pattern docs, ADRs, the claims register — lives at
-https://github.com/platform-factory/platform-factory-concept.
-
-Platform Factory was designed and written by **Ronak Patel**
-([thecloudgeek LLC](https://github.com/thecloudgeek)). Licensed Apache-2.0 —
-the attribution to keep is in [NOTICE](NOTICE), and
-[CITATION.cff](CITATION.cff) says how to cite it.
+[Platform Factory](https://github.com/platform-factory/platform-factory) · [How it was built](https://github.com/platform-factory/platform-factory/blob/main/docs/archive/README.md#how-this-was-built) · [Apache 2.0](LICENSE) · [Attribution](NOTICE) · [Citation](CITATION.cff)
