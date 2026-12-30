@@ -1,6 +1,8 @@
 # platform-roles
 
 > **Earlier single-cluster permissions.** These grants belong to the Config Connector identity in the original project. The [management controller](https://github.com/platform-factory/platform-management#authority-and-private-settings) provisions projects and clusters with separately administered permissions. Review those grants independently.
+>
+> **Archived. No longer used by the current design.** The rest of this page describes the earlier installation.
 
 This repository defines [four custom roles](roles/) for Config Connector and [grants them](terraform/grants.tf) alongside `roles/compute.viewer`. The custom roles omit permission to delete Cloud SQL instances and Artifact Registry repositories.
 
@@ -93,8 +95,8 @@ Both have run. Apply A ran on 2026-10-16. Apply B was merged as #4 and
 applied from `main` on 2026-10-29 at 05:29Z with the cluster down, which is
 why `terraform/grants-broad.tf` is no longer in the tree (commit `de29df7`
 records the time). C-31 was graded HELD on 2026-10-31
-([M2b build log](https://github.com/platform-factory/platform-factory/blob/main/docs/build-log/m2b-engine-swap.md),
-[glossary](https://github.com/platform-factory/platform-factory/blob/main/docs/GLOSSARY.md)).
+([M2b build log](https://github.com/platform-factory/platform-factory/blob/17dbd411506ec2ea28b20e0c28cda8b310e2a013/docs/build-log/m2b-engine-swap.md),
+[glossary](https://github.com/platform-factory/platform-factory/blob/17dbd411506ec2ea28b20e0c28cda8b310e2a013/docs/GLOSSARY.md)).
 
 ## Before each session: four reads
 
@@ -368,7 +370,7 @@ Same family, for the runbook:
 ### Sources read
 
 This organisation's repos:
-- `platform-factory`: `docs/adr/0018-engine-permissions-are-a-list-in-platform-roles.md`
+- `platform-factory`: [`docs/adr/0018-engine-permissions-are-a-list-in-platform-roles.md`](https://github.com/platform-factory/platform-factory/blob/17dbd411506ec2ea28b20e0c28cda8b310e2a013/docs/adr/0018-engine-permissions-are-a-list-in-platform-roles.md)
 - `platform-config`: `charts/system/templates/{identity,access,registry,namespace,argocd,configmap,guard,_helpers}.yaml|tpl`
 - `platform-config`: `charts/claims/templates/{databases.yaml,_helpers.tpl}`, `charts/claims/values.schema.json`
 - `platform-config`: `config-connector/configconnector.yaml`, `environments/reference.yaml`
@@ -452,10 +454,12 @@ request but no passing check (read on 2026-11-28 with
 `main`, two repos in the org do require one: `edge-config` (`route files`)
 and `svc-hello` (`go-test`).
 
+Note, 30 December 2026: more repositories in the organization now require a check on `main`.
+
 ## Who approves changes here
 
 [CODEOWNERS](.github/CODEOWNERS) names the security team for roles and grants. The branch rule requires a pull request, but the review is optional. The operator’s local checkout can also differ from `main`.
 
 ## About Platform Factory
 
-[Platform Factory](https://github.com/platform-factory/platform-factory) · [How it was built](https://github.com/platform-factory/platform-factory/blob/main/docs/archive/README.md#how-this-was-built) · [Apache 2.0](LICENSE) · [Attribution](NOTICE) · [Citation](CITATION.cff)
+[Platform Factory](https://github.com/platform-factory/platform-factory) · [How it was built](https://github.com/platform-factory/platform-factory/blob/17dbd411506ec2ea28b20e0c28cda8b310e2a013/docs/archive/README.md#how-this-was-built) · [Apache 2.0](LICENSE) · [Attribution](NOTICE) · [Citation](CITATION.cff)
